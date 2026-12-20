@@ -69,10 +69,10 @@ class OverlayService : Service() {
     private fun startFg() {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.createNotificationChannel(
-            NotificationChannel("astra", "Астра", NotificationManager.IMPORTANCE_MIN)
+            NotificationChannel("melodi", "Melodi", NotificationManager.IMPORTANCE_MIN)
         )
-        val n = Notification.Builder(this, "astra")
-            .setContentTitle("Астра на экране")
+        val n = Notification.Builder(this, "melodi")
+            .setContentTitle("Melodi на экране")
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .build()
         if (Build.VERSION.SDK_INT >= 34) {

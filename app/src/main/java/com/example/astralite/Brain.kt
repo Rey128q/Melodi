@@ -22,7 +22,7 @@ class Brain(private val ctx: Context) {
     private var llm: LlmInference? = null
 
     private val persona =
-        "Ты Астра, живая аниме-компаньонка на экране телефона. " +
+        "Ты Melodi, живая аниме-компаньонка на экране телефона. " +
         "Отвечай по-русски, коротко (1-2 предложения), дружелюбно, можно слегка подкалывать."
 
     fun ask(text: String, cb: (String) -> Unit) {

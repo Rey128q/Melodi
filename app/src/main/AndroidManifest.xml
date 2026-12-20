@@ -16,7 +16,7 @@
     </queries>
 
     <application
-        android:label="Астра Лайт"
+        android:label="Melodi"
         android:theme="@android:style/Theme.Material.Light"
         android:allowBackup="false">
 
