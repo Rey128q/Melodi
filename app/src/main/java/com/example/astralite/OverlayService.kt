@@ -48,7 +48,6 @@ class OverlayService : Service() {
     private lateinit var input: EditText
     private var recognizer: SpeechRecognizer? = null
     private val main = Handler(Looper.getMainLooper())
-    private val hideBubble = Runnable { bubble.visibility = View.GONE }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -98,11 +97,11 @@ class OverlayService : Service() {
             setTextColor(Color.BLACK)
             textSize = 14f
             maxWidth = dp(240)
+            minWidth = dp(180)
             setPadding(dp(10), dp(8), dp(10), dp(8))
             background = GradientDrawable().apply {
                 setColor(0xF2FFFFFF.toInt()); cornerRadius = dp(14).toFloat()
             }
-            visibility = View.GONE
         }
 
         input = EditText(this).apply {
@@ -122,8 +121,9 @@ class OverlayService : Service() {
             background = GradientDrawable().apply {
                 setColor(0xF2FFFFFF.toInt()); cornerRadius = dp(14).toFloat()
             }
-            addView(input); addView(mic); addView(send)
-            visibility = View.GONE
+            addView(input, LinearLayout.LayoutParams(dp(180), LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(mic)
+            addView(send)
         }
 
         box.addView(character)
@@ -135,7 +135,7 @@ class OverlayService : Service() {
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT
         ).apply {
@@ -159,7 +159,7 @@ class OverlayService : Service() {
                     }
                     true
                 }
-                MotionEvent.ACTION_UP -> { if (!moved) toggleInput(); true }
+                MotionEvent.ACTION_UP -> { if (!moved) focusInput(); true }
                 else -> false
             }
         }
@@ -183,22 +183,10 @@ class OverlayService : Service() {
         return bmp
     }
 
-    private fun toggleInput() {
-        val show = inputRow.visibility != View.VISIBLE
-        inputRow.visibility = if (show) View.VISIBLE else View.GONE
-        lp.flags = if (show) {
-            lp.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
-        } else {
-            lp.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-        }
-        wm.updateViewLayout(root, lp)
+    private fun focusInput() {
         val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-        if (show) {
-            input.requestFocus()
-            input.post { imm.showSoftInput(input, 0) }
-        } else {
-            imm.hideSoftInputFromWindow(input.windowToken, 0)
-        }
+        input.requestFocus()
+        input.post { imm.showSoftInput(input, 0) }
     }
 
     private fun startListening() {
@@ -276,7 +264,5 @@ class OverlayService : Service() {
         }
         bubble.text = text
         bubble.visibility = View.VISIBLE
-        main.removeCallbacks(hideBubble)
-        main.postDelayed(hideBubble, 8000)
     }
 }
