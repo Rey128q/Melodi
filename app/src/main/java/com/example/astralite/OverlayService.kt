@@ -196,3 +196,87 @@ class OverlayService : Service() {
         if (show) {
             input.requestFocus()
             input.post { imm.showSoftInput(input, 0) }
+        } else {
+            imm.hideSoftInputFromWindow(input.windowToken, 0)
+        }
+    }
+
+    private fun startListening() {
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            say("Распознавание речи недоступно на этом устройстве.")
+            return
+        }
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            say("Сначала разреши доступ к микрофону в приложении.")
+            return
+        }
+
+        recognizer?.destroy()
+        recognizer = SpeechRecognizer.createSpeechRecognizer(this).apply {
+            setRecognitionListener(object : RecognitionListener {
+                override fun onReadyForSpeech(params: Bundle?) {
+                    say("Слушаю…")
+                }
+
+                override fun onBeginningOfSpeech() = Unit
+                override fun onRmsChanged(rmsdB: Float) = Unit
+                override fun onBufferReceived(buffer: ByteArray?) = Unit
+
+                override fun onEndOfSpeech() {
+                    say("Обрабатываю речь…")
+                }
+
+                override fun onError(error: Int) {
+                    say("Не удалось распознать речь (код $error).")
+                }
+
+                override fun onResults(results: Bundle?) {
+                    val text = results
+                        ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                        ?.firstOrNull()
+                        .orEmpty()
+                    if (text.isNotBlank()) {
+                        input.setText(text)
+                        send(text)
+                    } else {
+                        say("Не удалось распознать речь. Попробуй ещё раз.")
+                    }
+                }
+
+                override fun onPartialResults(partialResults: Bundle?) = Unit
+                override fun onEvent(eventType: Int, params: Bundle?) = Unit
+            })
+        }
+
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ru-RU")
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+        }
+        try {
+            recognizer?.startListening(intent)
+        } catch (e: RuntimeException) {
+            say("Не удалось запустить распознавание речи: ${e.message}")
+        }
+    }
+
+    private fun send(text: String) {
+        val prompt = text.trim()
+        if (prompt.isEmpty()) return
+
+        input.text.clear()
+        say("Думаю…")
+        brain.ask(prompt) { reply -> say(reply) }
+    }
+
+    private fun say(text: String) {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            main.post { say(text) }
+            return
+        }
+        bubble.text = text
+        bubble.visibility = View.VISIBLE
+        main.removeCallbacks(hideBubble)
+        main.postDelayed(hideBubble, 8000)
+    }
+}
